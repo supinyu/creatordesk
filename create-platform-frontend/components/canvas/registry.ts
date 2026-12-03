@@ -120,7 +120,7 @@ export const NODE_DEFS: { [K in NodeKind]: NodeDef<K> } = {
       resolution: "2K",
       outputFormat: "png",
       background: "auto",
-      watermark: true,
+      watermark: false,
     }),
   },
   seedance: {

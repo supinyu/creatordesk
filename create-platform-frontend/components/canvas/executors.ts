@@ -124,7 +124,7 @@ async function runSeedream(
       size,
       output_format: outputFormat,
       background: p.background,
-      watermark: p.watermark,
+      watermark: p.watermark === true,
       response_format: "url",
       ...(images.length ? { image: images.length === 1 ? images[0] : images } : {}),
     },
@@ -152,7 +152,7 @@ async function runSeedream(
       size,
       output_format: outputFormat,
       background: p.background,
-      watermark: p.watermark,
+      watermark: p.watermark === true,
     },
     references: inputs.media.image.map((item, index) => ({
       kind: "url",

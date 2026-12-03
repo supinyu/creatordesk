@@ -1,17 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import {
-  ArrowRight,
   AudioLines,
   Captions,
   Clapperboard,
   Images,
   Sparkles,
-  Workflow,
 } from "lucide-react";
 
 import { BrandHeader } from "@/components/home/brand-header";
+import { CanvasFeature } from "@/components/home/canvas-feature";
 import { ModeCard } from "@/components/home/mode-card";
 import { RecentWorks } from "@/components/home/recent-works";
 
@@ -29,27 +27,32 @@ export default function HomePage() {
         <section className="animate-rise">
           <p className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-card px-3 py-1 text-xs text-muted-foreground">
             <Sparkles className="size-3.5 text-brand-video" />
-            视频生成 · 图片生成 · 语音合成 · 语音识别
+            创作画布 · 视频生成 · 图片生成 · 语音合成 · 语音识别
           </p>
           <h1 className="mt-5 max-w-2xl text-3xl font-semibold leading-[1.15] tracking-tight sm:text-4xl lg:text-[2.75rem]">
             把一句提示词，变成可交付的画面与声音。
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            需要动态画面时就生成视频，需要静帧与素材时就生成图片并分离图层，
-            需要旁白与口播时就把文案交给语音合成，
-            需要字幕时就把音频交给语音识别。
-            参数、素材与历史记录都留在本地浏览器。
+            用创作画布把出图、成片、配音串成一条工作流；
+            只要一种结果时，也可以直接打开单项工具。
+            参数、素材与历史记录都保存在本机。
           </p>
         </section>
 
-        <section
-          aria-labelledby="mode-title"
-          className="mt-8 animate-rise sm:mt-10"
-        >
-          <h2 id="mode-title" className="sr-only">
-            选择创作模式
-          </h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <CanvasFeature />
+
+        <section aria-labelledby="mode-title" className="mt-12 animate-rise sm:mt-16">
+          <div>
+            <h2 id="mode-title" className="text-lg font-semibold">
+              单项创作
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              只需要一种结果时，直接进入对应工具。
+            </p>
+          </div>
+
+          <h3 className="mt-5 text-xs font-medium text-muted-foreground">画面</h3>
+          <div className="mt-2 grid gap-4 md:grid-cols-2">
             <ModeCard
               href="/video"
               label="视频"
@@ -76,11 +79,15 @@ export default function HomePage() {
                 "图层可视化还原、OCR 文字识别与逐层下载",
               ]}
             />
+          </div>
+
+          <h3 className="mt-6 text-xs font-medium text-muted-foreground">声音</h3>
+          <div className="mt-2 grid gap-4 md:grid-cols-2">
             <ModeCard
               href="/audio"
               label="语音"
               title="语音合成"
-              description="把文案、旁白与口播稿变成可直接使用的语音音频，支持多种服务商与音色。"
+              description="把文案、旁白与口播稿变成可直接使用的语音音频。"
               accent="audio"
               icon={AudioLines}
               points={[
@@ -103,22 +110,6 @@ export default function HomePage() {
               ]}
             />
           </div>
-
-          <Link
-            href="/canvas"
-            className="group mt-4 flex items-center gap-4 rounded-xl border bg-card p-4 transition-colors hover:border-brand-video/40 focus-visible:ring-2 focus-visible:ring-brand-video/40 focus-visible:outline-none sm:p-5"
-          >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-video-soft text-brand-video">
-              <Workflow className="size-5" />
-            </span>
-            <span className="grid min-w-0 flex-1 gap-0.5">
-              <span className="text-sm font-semibold">创作画布 · 节点工作流</span>
-              <span className="text-xs text-muted-foreground sm:text-sm">
-                把提示词、参考素材与图片、视频、语音生成连成一条链路：先出图，再用图生成视频，最后配上旁白。
-              </span>
-            </span>
-            <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-          </Link>
         </section>
 
         <RecentWorks />

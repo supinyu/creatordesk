@@ -19,8 +19,8 @@ cd create-platform-backend
 
 ```bash
 cd create-platform-frontend
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
 打开 **http://127.0.0.1:3000**（请用 `127.0.0.1`，不要用 `localhost`）。后端默认监听 `127.0.0.1:8875`，前端通过 `app/api/[...path]` 代理转发；可用环境变量 `SEEDANCE_BACKEND_URL` 覆盖后端地址。部署时若后端开启了访问令牌，在 Next.js 侧设置同名 `STUDIO_ACCESS_TOKEN`，代理会自动附加 `X-Studio-Token`，浏览器无需填写。
@@ -276,8 +276,8 @@ cd create-platform-backend
 
 # 前端：构建后启动（在项目根目录）
 cd ../create-platform-frontend
-npm ci && npm run build
-SEEDANCE_BACKEND_URL=http://127.0.0.1:8875 STUDIO_ACCESS_TOKEN=<随机令牌> npm start
+pnpm install --frozen-lockfile && pnpm build
+SEEDANCE_BACKEND_URL=http://127.0.0.1:8875 STUDIO_ACCESS_TOKEN=<随机令牌> pnpm start
 ```
 
 后端环境变量（均可写入 `.env`）：

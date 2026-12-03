@@ -15,7 +15,7 @@ Seedance 2.5 视频创作 + Seedream 5.5 图片创作的工作台前端。所有
 
 ```bash
 # 终端 A：任选一种
-npm run backend          # 等价于 ../.venv/bin/python ../server.py
+pnpm run backend          # 等价于 ../.venv/bin/python ../server.py
 python3 ../server.py
 python3 ../server.py --host 0.0.0.0 --port 8875   # 局域网 / 服务器部署
 ```
@@ -26,12 +26,12 @@ python3 ../server.py --host 0.0.0.0 --port 8875   # 局域网 / 服务器部署
 
 ```bash
 # 终端 B
-npm run dev
+pnpm run dev
 ```
 
 打开 `http://localhost:3000`（3000 被占用时 Next.js 会改用 3001）。
 
-其他脚本：`npm run lint`（eslint）、`npm run build`、`npm run start`。
+其他脚本：`pnpm run lint`（eslint）、`pnpm run build`、`pnpm run start`。
 
 ### 环境变量
 
@@ -40,7 +40,7 @@ npm run dev
 | `SEEDANCE_BACKEND_URL` | `http://127.0.0.1:8875` | 前端代理 `/api/*` 指向的后端地址；后端换端口时在 `create-platform-frontend/.env.local` 中覆盖。 |
 | `STUDIO_ACCESS_TOKEN` | 空 | 后端开启访问令牌时填写同值，代理会为每个 `/api/*` 请求附加 `X-Studio-Token`；仅服务端可见。 |
 
-部署到服务器时建议 `npm run build` + `npm start`，并保证反向代理的超时 ≥ 300 秒、上传大小 ≥ 210 MB。
+部署到服务器时建议 `pnpm run build` + `pnpm start`，并保证反向代理的超时 ≥ 300 秒、上传大小 ≥ 210 MB。
 
 ## 页面结构
 
@@ -66,8 +66,8 @@ npm run dev
 
 ## 常见问题
 
-- **页面提示 502「无法连接后端服务」**：后端未启动或端口不一致。先在父目录运行 `python3 ../server.py` 或 `npm run backend`，并用 `curl http://127.0.0.1:8875/api/config` 确认；若后端换了端口，设置 `SEEDANCE_BACKEND_URL`。
-- **接口返回 401「访问令牌无效或缺失」**：后端设置了 `STUDIO_ACCESS_TOKEN`，在 Next.js 侧配置同名环境变量后重启 `npm start` / `npm run dev`。
+- **页面提示 502「无法连接后端服务」**：后端未启动或端口不一致。先在父目录运行 `python3 ../server.py` 或 `pnpm run backend`，并用 `curl http://127.0.0.1:8875/api/config` 确认；若后端换了端口，设置 `SEEDANCE_BACKEND_URL`。
+- **接口返回 401「访问令牌无效或缺失」**：后端设置了 `STUDIO_ACCESS_TOKEN`，在 Next.js 侧配置同名环境变量后重启 `pnpm start` / `pnpm run dev`。
 - **测试连接返回 401 / 未配置 Key**：属于 Key 缺失的正常提示，填写 API Key 或后端 `.env` 的 `ARK_API_KEY` 即可。
 - **视频参考素材上传失败**：本地视频需要先在「API 配置 → TOS 配置」填写存储桶与密钥；未配置时只能使用公网可访问的素材链接。
 - **生成需要真实计费**：实际调用会产生费用，且需账号已开通对应模型与画质（如 4K）权限。

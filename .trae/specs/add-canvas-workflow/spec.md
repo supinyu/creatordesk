@@ -43,10 +43,12 @@ v13.0.0 于 2026-11-16 发布，较新。已核对 13.0.3 包内导出，以下 
 - 编码前按 `AGENTS.md` 要求查阅 `node_modules/next/dist/docs/` 中动态路由与 `cacheComponents` 的说明。
 
 ### 布局
-`AppShell` 的 `<main>` 当前限宽 1440px 且有内边距。当路径以 `/canvas/` 开头（编辑器）时，`<main>` 改为无限宽、无内边距、高度 `calc(100svh - 3.5rem)`，保留侧边栏与顶栏；画布列表页仍用常规布局。
+编辑器页面用 `fixed inset-x-0 top-14 bottom-0 lg:left-60` 铺满侧边栏右侧、顶栏下方的区域，保留侧边栏与顶栏；画布列表页仍用常规布局。
+
+> 实现说明：最初计划在 `AppShell` 里按路径切换 `<main>` 样式，但 `/canvas/[id]` 是动态路由，在 `cacheComponents` 下 `usePathname()` 必须位于 `<Suspense>` 内才能预渲染。因此 `AppShell` 中读取路径的导航高亮与面包屑改为包在 `<Suspense>` 里，回退内容为不带高亮的导航；全屏布局改由编辑器页面自身的定位实现。
 
 ### 主题
-React Flow 的 `colorMode` 接 `next-themes` 的 `resolvedTheme`；节点外观用现有 shadcn `Card`/`Button`/`Badge` 与品牌色 token（`brand-image`、`brand-video`、`brand-audio`）。
+项目当前未挂载 `ThemeProvider`，界面只有浅色主题；React Flow v13 的样式在 `.dark` 祖先下会自动切换暗色（v13 中原 `colorMode` 属性已改名为 `forceColorMode`，无需设置）。节点外观用现有 shadcn `Button`/`Badge` 与品牌色 token（`brand-image`、`brand-video`、`brand-audio`）。
 
 ---
 
@@ -151,7 +153,9 @@ interface CanvasIndexItem { id: string; name: string; updatedAt: number; nodeCou
   - `canvasIndex`：画布列表（id、名称、更新时间、节点数、封面）。
   - `canvas.<id>`：单个画布文档，id 正则 `^[a-z0-9-]{8,40}$`，校验后才拼文件名，不允许路径穿越。
   - `DELETE` 删除画布文档。单个画布同样受 32MB 上限约束（只存 URL 与参数，正常远低于上限）。
-- 前端 `lib/storage.ts` 增加 `listCanvases / loadCanvas / saveCanvas / deleteCanvas`，复用现有按 key 串行写入的队列；编辑时节流 800ms 自动保存，节点拖动结束和离开页面时立即保存。
+- 前端 `lib/storage.ts` 增加 `listCanvases / loadCanvas / saveCanvas / deleteCanvas / updateCanvasIndex`，同一 key 的读写串行执行；普通编辑节流 800ms 自动保存。
+- **关键变更立即保存**：视频任务提交（拿到任务 ID）和节点拿到结果时，等 React Flow store 反映变更后立即保存，避免刷新丢失任务 ID 导致「已计费但画布不再跟踪」。离开页面时用 `fetch keepalive` 保存未落盘的改动。
+- 顶部保存状态显示「未保存 / 保存中 / 已保存 / 保存失败」。
 - 生成结果同步写入 `jobs`（视频）与 `imageRecords`（图片），记录中增加 `source: "canvas"` 与 `canvasId`，「我的作品」可回跳到画布。
 
 ---
@@ -222,3 +226,11 @@ interface CanvasIndexItem { id: string; name: string; updatedAt: number; nodeCou
 | 本地视频作为参考需要 TOS | 运行前检查 TOS 配置，未配置时引导设置 |
 | 并发生成触发方舟限流（4K 并发 1） | 引擎并发上限 2，4K 串行；限流错误原样展示，不自动重试 |
 | 大画布性能 | React Flow 只重渲染变化节点；节点内视频默认不自动播放，只加载封面 |
+
+---
+
+## 实现记录（2026-12-03）
+
+- React Flow 受控模式下 `updateNodeData` 是排队更新，store 要等 React 用新 `nodes` 重新渲染后才可见。执行引擎在上游成功后会等待 store 反映新结果，再启动下游节点，否则下游会读到旧数据（端到端测试中发现并修复）。
+- 复制画布时不复制进行中的视频任务（任务只属于原画布）。
+- 测试：后端 `tests/test_studio_store.py`（5 项）；前端端到端测试三组共 60 项：界面交互 23 项、执行引擎 26 项、补充场景 11 项（链接过期转 Base64、上游失败、语音合成、重命名 / 复制 / 删除、作品页回跳）。生成接口均用请求拦截模拟，未产生真实调用。未覆盖：视频重新上传 TOS、4K 串行、未配置 Key 的引导、素材节点本地上传。

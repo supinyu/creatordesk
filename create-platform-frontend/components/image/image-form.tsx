@@ -34,7 +34,8 @@ import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { useStudioConfig } from "@/hooks/use-studio-config"
-import { apiRequest, errorMessage } from "@/lib/api-client"
+import { errorMessage } from "@/lib/api-client"
+import { generateImage, type ImageRequestBody } from "@/lib/generation/image"
 import {
   IMAGE_BACKGROUNDS,
   IMAGE_LIMITS,
@@ -45,7 +46,7 @@ import {
 } from "@/lib/constants"
 import { loadDraft, saveDraft } from "@/lib/storage"
 import { saveToProject } from "@/lib/download"
-import type { ImageGenerationResult, ImageRecord } from "@/lib/types"
+import type { ImageRecord } from "@/lib/types"
 import {
   fileAsDataUrl,
   formatBytes,
@@ -59,7 +60,6 @@ import { cn } from "@/lib/utils"
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"])
 const ACCEPT = "image/jpeg,image/png,image/webp"
 const MAX_REFERENCE_BYTES = 30 * 1024 * 1024
-const REQUEST_TIMEOUT = 300_000
 
 interface ReferenceItem {
   id: string
@@ -406,15 +406,8 @@ export function ImageForm({
       }
       if (image) body.image = image
 
-      const response = await apiRequest<ImageGenerationResult>("images/generations", {
-        method: "POST",
-        body,
-        config,
-        timeout: REQUEST_TIMEOUT,
-      })
-      const item = response.data?.find((entry) => safeMediaUrl(entry.url))
-      const url = safeMediaUrl(item?.url)
-      if (!item || !url) throw new Error("接口未返回有效的图片链接。")
+      const item = await generateImage(body as ImageRequestBody, config)
+      const url = item.url
 
       const record: ImageRecord = {
         kind: "image",

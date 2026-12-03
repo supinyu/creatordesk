@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
 import {
   ArrowLeft,
@@ -15,6 +15,7 @@ import {
   Menu,
   Settings2,
   Sparkles,
+  Workflow,
 } from "lucide-react";
 
 import {
@@ -36,6 +37,7 @@ const NAV_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   "/image": Images,
   "/audio": AudioLines,
   "/asr": Captions,
+  "/canvas": Workflow,
   "/library": Library,
 };
 
@@ -45,6 +47,7 @@ const NAV_ACCENTS: Record<string, string> = {
   "/image": "text-brand-image",
   "/audio": "text-brand-audio",
   "/asr": "text-brand-audio",
+  "/canvas": "text-brand-video",
   "/library": "text-muted-foreground",
 };
 
@@ -59,12 +62,17 @@ function activeItem(pathname: string) {
   );
 }
 
-function NavList({ onNavigate }: { onNavigate?: () => void }) {
-  const pathname = usePathname() ?? "/";
+function NavItems({
+  pathname,
+  onNavigate,
+}: {
+  pathname: string | null;
+  onNavigate?: () => void;
+}) {
   return (
     <nav aria-label="创作导航" className="grid gap-1">
       {NAV_ITEMS.map((item) => {
-        const active = isActive(pathname, item.href);
+        const active = pathname !== null && isActive(pathname, item.href);
         const Icon = NAV_ICONS[item.href] ?? Sparkles;
         return (
           <Link
@@ -95,6 +103,40 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
         );
       })}
     </nav>
+  );
+}
+
+function PathAwareNav({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname() ?? "/";
+  return <NavItems pathname={pathname} onNavigate={onNavigate} />;
+}
+
+/**
+ * usePathname 是运行时数据：动态路由（如 /canvas/[id]）预渲染时必须在 Suspense 内读取，
+ * 回退内容先渲染不带高亮的导航，水合后立即替换。
+ */
+function NavList({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <Suspense fallback={<NavItems pathname={null} onNavigate={onNavigate} />}>
+      <PathAwareNav onNavigate={onNavigate} />
+    </Suspense>
+  );
+}
+
+function CurrentPageTitle() {
+  const pathname = usePathname() ?? "/";
+  const current = activeItem(pathname);
+  return (
+    <>
+      <nav aria-label="面包屑" className="truncate text-[0.7rem] text-muted-foreground">
+        <Link href="/" className="hover:text-foreground">
+          创作台
+        </Link>
+        <span className="mx-1.5">/</span>
+        <span className="text-foreground">{current.label}</span>
+      </nav>
+      <p className="truncate text-sm font-medium">{current.description}</p>
+    </>
   );
 }
 
@@ -162,10 +204,8 @@ function ServiceStatusBadge() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname() ?? "/";
   const { openSettings } = useStudioConfig();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const current = activeItem(pathname);
 
   return (
     <div className="min-h-svh bg-background">
@@ -218,17 +258,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Button>
 
             <div className="min-w-0 flex-1">
-              <nav
-                aria-label="面包屑"
-                className="truncate text-[0.7rem] text-muted-foreground"
-              >
-                <Link href="/" className="hover:text-foreground">
-                  创作台
-                </Link>
-                <span className="mx-1.5">/</span>
-                <span className="text-foreground">{current.label}</span>
-              </nav>
-              <p className="truncate text-sm font-medium">{current.description}</p>
+              <Suspense fallback={<p className="h-8" aria-hidden />}>
+                <CurrentPageTitle />
+              </Suspense>
             </div>
 
             <ServiceStatusBadge />

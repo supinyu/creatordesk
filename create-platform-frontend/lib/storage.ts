@@ -25,6 +25,7 @@ const BACKEND_KEYS = [
   "imageRecords",
   "draft",
   "audioDraft",
+  "canvasIndex",
 ] as const;
 
 type BackendKey = (typeof BACKEND_KEYS)[number];
@@ -331,4 +332,143 @@ async function runLegacyMigration(): Promise<void> {
   } catch {
     /* localStorage 不可用或迁移异常时静默忽略，不影响主流程。 */
   }
+}
+
+/* ---------------------------------------------------------------------------
+ * 作品记录：画布等外部来源追加记录
+ * ------------------------------------------------------------------------- */
+
+/** 插入或更新一条视频任务记录（按 id）。 */
+export async function upsertJob(job: VideoJob): Promise<boolean> {
+  const jobs = await loadJobs();
+  const index = jobs.findIndex((item) => item.id === job.id);
+  const next = [...jobs];
+  if (index >= 0) next[index] = job;
+  else next.unshift(job);
+  return saveJobs(next);
+}
+
+/** 在最前面追加一条图片记录。 */
+export async function prependImageRecord(record: ImageRecord): Promise<boolean> {
+  const records = await loadImageRecords();
+  return saveImageRecords([record, ...records.filter((item) => item.id !== record.id)]);
+}
+
+/* ---------------------------------------------------------------------------
+ * 画布：canvasIndex 保存列表，canvas.<id> 保存单个画布文档
+ * ------------------------------------------------------------------------- */
+
+export interface CanvasIndexItem {
+  id: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+  nodeCount: number;
+  /** 封面图的展示地址（本地文件优先）。 */
+  cover?: string;
+}
+
+const CANVAS_ID_PATTERN = /^[a-z0-9-]{8,40}$/;
+
+function canvasKey(id: string): string {
+  if (!CANVAS_ID_PATTERN.test(id)) throw new Error("画布 ID 无效。");
+  return `canvas.${id}`;
+}
+
+const canvasQueues = new Map<string, Promise<unknown>>();
+
+function enqueueCanvas<T>(key: string, task: () => Promise<T>): Promise<T> {
+  const previous = canvasQueues.get(key) ?? Promise.resolve();
+  const next = previous.then(task, task);
+  canvasQueues.set(
+    key,
+    next.catch(() => undefined),
+  );
+  return next;
+}
+
+export async function listCanvases(): Promise<CanvasIndexItem[]> {
+  const stored = await readValue<unknown>("local", "canvasIndex", []);
+  if (!Array.isArray(stored)) return [];
+  return (stored as CanvasIndexItem[])
+    .filter((item) => item && typeof item.id === "string" && CANVAS_ID_PATTERN.test(item.id))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+/** 更新列表中的一项（不存在则新增）；patch 为 null 时删除该项。 */
+export function updateCanvasIndex(
+  id: string,
+  patch: Partial<CanvasIndexItem> | null,
+): Promise<boolean> {
+  // 读改写串行执行，避免自动保存与列表操作并发时互相覆盖。
+  return enqueueCanvas("canvasIndex", () => applyCanvasIndexPatch(id, patch));
+}
+
+async function applyCanvasIndexPatch(
+  id: string,
+  patch: Partial<CanvasIndexItem> | null,
+): Promise<boolean> {
+  const items = await listCanvases();
+  const index = items.findIndex((item) => item.id === id);
+  let next: CanvasIndexItem[];
+  if (patch === null) {
+    next = items.filter((item) => item.id !== id);
+  } else if (index >= 0) {
+    next = [...items];
+    next[index] = { ...items[index], ...patch, id };
+  } else {
+    const now = Date.now();
+    next = [
+      { id, name: "未命名画布", createdAt: now, updatedAt: now, nodeCount: 0, ...patch },
+      ...items,
+    ];
+  }
+  return writeValue("local", "canvasIndex", next);
+}
+
+export async function loadCanvas<T>(id: string): Promise<T | null> {
+  const key = canvasKey(id);
+  return enqueueCanvas(key, async () => {
+    const response = await fetch(`/api/storage/${key}`, { cache: "no-store" });
+    if (!response.ok) throw new Error("读取画布失败，请确认后端服务已启动。");
+    const payload = (await response.json()) as StorageResponse<T>;
+    return payload.value ?? null;
+  });
+}
+
+/** keepalive：离开页面时使用，请求在页面卸载后仍会发出（浏览器限制请求体约 64 KB）。 */
+export async function saveCanvas(
+  id: string,
+  value: unknown,
+  { keepalive = false }: { keepalive?: boolean } = {},
+): Promise<boolean> {
+  const key = canvasKey(id);
+  const body = JSON.stringify({ value });
+  return enqueueCanvas(key, async () => {
+    try {
+      const response = await fetch(`/api/storage/${key}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body,
+        keepalive: keepalive && body.length < 60_000,
+      });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  });
+}
+
+export async function deleteCanvas(id: string): Promise<boolean> {
+  const key = canvasKey(id);
+  const ok = await enqueueCanvas(key, async () => {
+    try {
+      const response = await fetch(`/api/storage/${key}`, { method: "DELETE" });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  });
+  if (ok) await updateCanvasIndex(id, null);
+  return ok;
 }

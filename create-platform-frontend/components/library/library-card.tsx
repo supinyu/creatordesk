@@ -44,6 +44,18 @@ function CardShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** 由创作画布生成的记录：点击回到对应画布。 */
+function CanvasSourceBadge({ canvasId }: { canvasId?: string }) {
+  if (!canvasId) return null;
+  return (
+    <Badge variant="outline" asChild>
+      <Link href={`/canvas/${canvasId}`} title="打开生成它的画布">
+        来自画布
+      </Link>
+    </Badge>
+  );
+}
+
 function ExpiryBadge() {
   return (
     <Badge
@@ -259,6 +271,7 @@ export function VideoCard({
           <Badge variant="outline" className={statusBadgeClass(job.status)}>
             {statusLabel}
           </Badge>
+          <CanvasSourceBadge canvasId={job.canvasId} />
         </div>
 
         <p className="line-clamp-3 text-sm leading-6 break-words text-foreground/90">
@@ -393,6 +406,7 @@ export function ImageCard({
           >
             图片
           </Badge>
+          <CanvasSourceBadge canvasId={record.canvasId} />
           <span className="numeric text-xs text-muted-foreground">
             {imageMeta(record)}
           </span>

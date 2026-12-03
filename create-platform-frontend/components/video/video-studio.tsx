@@ -13,7 +13,14 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useStudioConfig } from "@/hooks/use-studio-config";
-import { apiRequest, errorMessage, uploadVideoToTos } from "@/lib/api-client";
+import { errorMessage, uploadVideoToTos } from "@/lib/api-client";
+import {
+  applyTaskResponse,
+  hasTosConfig,
+  queryVideoTask,
+  submitVideoTask,
+  toStoredJob,
+} from "@/lib/generation/video";
 import {
   DEFAULT_VIDEO_MODEL,
   TERMINAL_VIDEO_STATUSES,
@@ -21,14 +28,12 @@ import {
   VIDEO_LIMITS,
   VIDEO_POLL_INTERVAL,
   VIDEO_POLL_MAX_MS,
-  VIDEO_RESOLUTIONS,
 } from "@/lib/constants";
 import { loadDraft, loadJobs, saveDraft, saveJobs } from "@/lib/storage";
 import type {
   Attachment,
   MediaType,
   StudioConfig,
-  TaskResponse,
   TosConfig,
   VideoJob,
 } from "@/lib/types";
@@ -70,55 +75,12 @@ function limitMessage(type: MediaType) {
     : "同一类型最多添加 10 个音频或视频。";
 }
 
-function hasTosConfig(tos: TosConfig) {
-  return ["bucket", "region", "accessKey", "secretKey"].every((field) =>
-    Boolean(tos[field as keyof TosConfig]),
-  );
-}
-
 function parsePortraitIds(value: string) {
   const normalized = value
     .split(/[\s,，;；]+/)
     .filter(Boolean)
     .map((entry) => entry.replace(/^asset:\/\//, ""));
   return parseAssetIds(Array.from(new Set(normalized)).join("\n"));
-}
-
-function toStoredJob(job: VideoJob): VideoJob {
-  return {
-    id: job.id,
-    type: "video",
-    prompt: job.prompt,
-    created: job.created,
-    status: job.status,
-    model: job.model,
-    ratio: job.ratio,
-    resolution: job.resolution,
-    duration: job.duration,
-    generate_audio: job.generate_audio,
-    url: job.url,
-    error: job.error,
-  };
-}
-
-function applyResponse(job: VideoJob, response: TaskResponse): VideoJob {
-  const next: VideoJob = { ...job, status: response.status || job.status };
-  const url = response.content?.video_url;
-  if (typeof url === "string" && url) next.url = url;
-  if (VIDEO_RESOLUTIONS.some((item) => item.value === response.resolution)) {
-    next.resolution = response.resolution as string;
-  }
-  if (typeof response.duration === "number" && response.duration > 0) {
-    next.duration = response.duration;
-  }
-  if (typeof response.ratio === "string" && response.ratio) {
-    next.ratio = response.ratio;
-  }
-  if (response.error) {
-    next.error =
-      response.error.message || response.error.code || "模型生成失败，请稍后重试。";
-  }
-  return next;
 }
 
 interface VideoStudioProps {
@@ -216,13 +178,10 @@ export function VideoStudio({ initialPrompt }: VideoStudioProps) {
       if (jobRef.current?.id !== target.id) return;
 
       try {
-        const response = await apiRequest<TaskResponse>(
-          `tasks/${encodeURIComponent(target.id)}`,
-          { config: configRef.current },
-        );
+        const response = await queryVideoTask(target.id, configRef.current);
         if (jobRef.current?.id !== target.id) return;
 
-        const updated = applyResponse(target, response);
+        const updated = applyTaskResponse(target, response);
         persistJob(updated);
         jobRef.current = updated;
         setJob(updated);
@@ -612,11 +571,7 @@ export function VideoStudio({ initialPrompt }: VideoStudioProps) {
         resolution,
         generate_audio: generateAudio,
       };
-      const response = await apiRequest<TaskResponse>("tasks", {
-        method: "POST",
-        body,
-        config: snapshotConfig,
-      });
+      const response = await submitVideoTask(body, snapshotConfig);
 
       if (!response.id) {
         throw new Error(

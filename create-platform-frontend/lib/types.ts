@@ -123,6 +123,9 @@ export interface VideoJob {
   generate_audio: boolean;
   url?: string;
   error?: string;
+  /** 来源：画布生成的记录带 canvasId，作品页可回跳。 */
+  source?: "canvas";
+  canvasId?: string;
 }
 
 export interface ImageParams {
@@ -147,6 +150,8 @@ export interface ImageRecord {
   size?: string;
   output_format?: string;
   background?: string;
+  source?: "canvas";
+  canvasId?: string;
 }
 
 export interface AudioVoice {

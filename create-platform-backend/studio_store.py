@@ -1,6 +1,7 @@
 """本地 JSON 键值存储：config / storage / jobs 等数据原子写入 data/<key>.json。"""
 import json
 import os
+import re
 import tempfile
 import threading
 from pathlib import Path
@@ -8,7 +9,9 @@ from pathlib import Path
 from server_tool import ApiError
 
 ROOT = Path(__file__).resolve().parent
-KEYS = ("config", "storage", "jobs", "imageRecords", "draft", "audioDraft")
+KEYS = ("config", "storage", "jobs", "imageRecords", "draft", "audioDraft", "canvasIndex")
+# 单个画布文档：canvas.<id>，id 仅允许小写字母、数字与连字符，校验通过后才拼进文件名。
+CANVAS_KEY = re.compile(r"^canvas\.[a-z0-9-]{8,40}$")
 MAX_BYTES = 32 * 1024 * 1024
 
 _LOCK = threading.Lock()
@@ -19,9 +22,13 @@ def _data_dir():
     return Path(raw).expanduser() if raw else ROOT / "data"
 
 
+def is_valid_key(key):
+    return isinstance(key, str) and (key in KEYS or bool(CANVAS_KEY.fullmatch(key)))
+
+
 def _target(key):
     """校验白名单 key（绝不拼进路径）并确保目录存在。"""
-    if key not in KEYS:
+    if not is_valid_key(key):
         raise ApiError(400, "不支持的数据键。")
     directory = _data_dir()
     try:

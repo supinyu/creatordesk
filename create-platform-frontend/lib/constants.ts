@@ -18,6 +18,7 @@ export const STORAGE_KEYS = {
   imageRecords: "seedance.studio.imageRecords",
   draft: "seedance.studio.draft",
   audioDraft: "seedance.studio.audioDraft",
+  canvasIndex: "seedance.studio.canvasIndex",
   updatedAt: "seedance.studio.updatedAt",
 } as const;
 
@@ -246,5 +247,6 @@ export const NAV_ITEMS = [
     label: "语音识别",
     description: "上传音频，生成带时间戳的 SRT 字幕",
   },
+  { href: "/canvas", label: "创作画布", description: "节点工作流，串联多种生成能力" },
   { href: "/library", label: "我的作品", description: "历史记录" },
 ] as const;

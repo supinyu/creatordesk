@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import {
+  ArrowRight,
   AudioLines,
   Captions,
   Clapperboard,
   Images,
   Sparkles,
+  Workflow,
 } from "lucide-react";
 
 import { BrandHeader } from "@/components/home/brand-header";
@@ -100,6 +103,22 @@ export default function HomePage() {
               ]}
             />
           </div>
+
+          <Link
+            href="/canvas"
+            className="group mt-4 flex items-center gap-4 rounded-xl border bg-card p-4 transition-colors hover:border-brand-video/40 focus-visible:ring-2 focus-visible:ring-brand-video/40 focus-visible:outline-none sm:p-5"
+          >
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-video-soft text-brand-video">
+              <Workflow className="size-5" />
+            </span>
+            <span className="grid min-w-0 flex-1 gap-0.5">
+              <span className="text-sm font-semibold">创作画布 · 节点工作流</span>
+              <span className="text-xs text-muted-foreground sm:text-sm">
+                把提示词、参考素材与图片、视频、语音生成连成一条链路：先出图，再用图生成视频，最后配上旁白。
+              </span>
+            </span>
+            <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+          </Link>
         </section>
 
         <RecentWorks />

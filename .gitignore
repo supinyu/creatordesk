@@ -1,0 +1,63 @@
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# 环境变量与密钥
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Node / 前端构建产物
+node_modules/
+.pnp
+.pnp.*
+.next/
+out/
+dist/
+build/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# 运行时产物与日志
+*.log
+logs/
+tmp/
+temp/
+.screenshots/
+create-platform-backend/uploads/
+create-platform-backend/outputs/
+create-platform-backend/data/
+
+# Trae IDE 本地配置（保留 specs 文档）
+.trae/*
+!.trae/specs/
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~

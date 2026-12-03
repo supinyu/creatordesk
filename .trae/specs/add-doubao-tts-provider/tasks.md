@@ -1,0 +1,53 @@
+# Tasks
+
+- [x] Task 1: 重命名后端包 `tts_tool` → `wen_tts_tool`（**BREAKING**）
+  - [x] SubTask 1.1: 用 `mv` 将 `create-platform-backend/tts_tool/` 整体移动为 `create-platform-backend/wen_tts_tool/`，保留 `__init__.py`、`client.py`、`tests/test_client.py` 结构
+  - [x] SubTask 1.2: 更新 `wen_tts_tool/__init__.py` 与 `client.py` 的模块 docstring（说明是 Qwen / DashScope 实现），`tests/test_client.py` 的 import 改为 `from wen_tts_tool import client` / `from wen_tts_tool.client import ...`
+  - [x] SubTask 1.3: 更新 `server.py` 中对 `tts_tool` 的导入（临时改为 `python -c "import wen_tts_tool"` 验证可导入；`server.py` 的完整分发在 Task 4 完成）
+- [x] Task 2: 新建豆包语音合成后端包 `doubao_tts_tool/`
+  - [x] SubTask 2.1: `doubao_tts_tool/client.py` 定义常量：`DEFAULT_ENDPOINT`、`DEFAULT_RESOURCE_ID="seed-tts-2.0"`、`DEFAULT_MODEL="seed-tts-2.0-standard"`、`DEFAULT_SPEAKER="zh_female_vv_uranus_bigtts"`、`TEXT_LIMIT=2000`、`RATE_MIN=0.5`、`RATE_MAX=2.0`、`VOLUME_MIN=0`、`VOLUME_MAX=100`、`VOICE_PRESETS`（2.0 音色：`zh_female_vv_uranus_bigtts`、`zh_female_xiaohe_uranus_bigtts`、`zh_female_tuanzi_uranus_bigtts`、`zh_male_yunzhou_uranus_bigtts`、`zh_male_xiaotian_uranus_bigtts`）
+  - [x] SubTask 2.2: `resolve_config()` 读取 `DOUBAO_TTS_API_KEY` / `DOUBAO_TTS_ENDPOINT` / `DOUBAO_TTS_RESOURCE_ID` / `DOUBAO_TTS_MODEL` / `DOUBAO_TTS_SPEAKER`（复用 `.env` 加载方式，不覆盖已有环境变量），返回含 `has_key` 的 dict
+  - [x] SubTask 2.3: `TtsError`（与 `wen_tts_tool` 语义一致：`TtsError(message, status=...)`）与 `validate_request(payload)`：允许 `text` / `voice` / `rate` / `volume` / `model`，文本 1–2000、音色与模型匹配 `[A-Za-z0-9_.-]{1,64}`、语速 0.5–2.0、音量 0–100 整数，拒绝未知字段
+  - [x] SubTask 2.4: `synthesize_speech(text, voice=None, rate=None, volume=None, model=None, api_key=None) -> bytes`：缺 Key 抛 503；用 `httpx.stream` POST，Header 带 `X-Api-Key` / `X-Api-Resource-Id` / `X-Api-Request-Id`（uuid4）；逐行解析 JSON，`code==0` 聚合 base64 `data`，`code==20000000` 结束，其他 code 抛 502（带上游 `message`，不打印文本与密钥）；空音频抛 502
+  - [x] SubTask 2.5: 新增 `doubao_tts_tool/__init__.py` 导出与 `wen_tts_tool` 同名接口（`TtsError`、`resolve_config`、`validate_request`、`synthesize_speech`、`VOICE_PRESETS`、`TEXT_LIMIT`、`RATE_MIN/MAX`、`VOLUME_MIN/MAX`）
+  - [x] SubTask 2.6: 新增 `doubao_tts_tool/tests/test_client.py`（标准库 unittest，patch `doubao_tts_tool.client.httpx.stream` 注入假响应，覆盖缺 Key、参数校验、成功聚合分片、`speech_rate` / `loudness_rate` 映射、上游错误码、空音频），不产生真实网络请求
+- [x] Task 3: `.env` 配置项
+  - [x] SubTask 3.1: 在 `create-platform-backend/.env` 追加 `TTS_PROVIDER`、`DOUBAO_TTS_API_KEY`、`DOUBAO_TTS_ENDPOINT`、`DOUBAO_TTS_RESOURCE_ID`、`DOUBAO_TTS_MODEL`、`DOUBAO_TTS_SPEAKER`（含中文注释与默认值，不写入真实密钥）；`requirements.txt` 仅补注释说明豆包走 `httpx`，不新增依赖
+- [x] Task 4: `server.py` 服务商分发
+  - [x] SubTask 4.1: 以 `import wen_tts_tool` / `import doubao_tts_tool` + `TTS_PROVIDERS` 映射替换原 `from tts_tool import ...`，读取 `TTS_PROVIDER` 作为默认值，提供 `resolve_tts_provider(value)` 校验（未知值抛 400）
+  - [x] SubTask 4.2: `GET /api/config` 增加 `ttsProvider` / `hasDoubaoKey` / `doubaoModel` / `doubaoSpeaker`，`hasTtsKey` 语义不变
+  - [x] SubTask 4.3: `GET /api/audio/config` 支持 `?provider=`，返回 `provider` + `providers`（`[{id,label}]`）+ 对应服务商的 `hasKey` / `model` / `voice` / `voices` / `textLimit` / `rate` / `volume`
+  - [x] SubTask 4.4: `POST /api/audio/speech` 从请求体取出 `provider`（缺省用服务端默认）后分发对应工具包的 `validate_request` 与 `synthesize_speech`，`X-TTS-Key`、120 秒超时、`audio/mpeg` 响应与错误映射保持不变
+- [x] Task 5: 前端基础层（类型 / 常量 / 存储 / 配置 hook / API 客户端）
+  - [x] SubTask 5.1: `lib/types.ts` 增加 `TtsProvider = "qwen" | "doubao"`；`StudioConfig` 增加 `ttsProvider?`、`doubaoKey?`、`doubaoModel?`、`doubaoSpeaker?`；`ServerDefaults` 增加 `ttsProvider?`、`hasDoubaoKey?`、`doubaoModel?`、`doubaoSpeaker?`；`AudioConfig` 增加 `provider` 与 `providers: {id,label}[]`
+  - [x] SubTask 5.2: `lib/constants.ts` 增加 `DEFAULT_TTS_PROVIDER`、`TTS_PROVIDERS`（含展示名 `Qwen TTS` / `豆包语音合成 2.0`）、`DEFAULT_DOUBAO_TTS_MODEL`、`DEFAULT_DOUBAO_SPEAKER`、`DOUBAO_VOICES`；`NAV_ITEMS` 中 `/audio` 的 description 改为 `Qwen / 豆包 TTS`
+  - [x] SubTask 5.3: `lib/storage.ts` 的 `loadConfig()` 归一化新增字段（`ttsProvider` 仅接受合法值，其余走 `optionalString`）
+  - [x] SubTask 5.4: `hooks/use-studio-config.tsx`：`applyServerDefaults` 补齐 `ttsProvider` 与豆包默认值；`saveConfig` / `clearConfig` 持久化并重置新字段；`hasTtsKey` 改为按当前所选服务商判断（`doubao` 看 `doubaoKey` / `serverDefaults.hasDoubaoKey`，`qwen` 看 `ttsKey` / `hasTtsKey`）
+  - [x] SubTask 5.5: `lib/api-client.ts`：`loadAudioConfig(provider?)` 拼接 `?provider=`；`SpeechInput` 增加 `provider` 并写入请求体
+- [x] Task 6: 设置弹窗「API 配置 → 语音合成」
+  - [x] SubTask 6.1: 表单状态 `TtsForm` 增加 `ttsProvider` / `doubaoKey` / `doubaoModel` / `doubaoSpeaker`，初始化与分类状态（`categoryStatus`）按所选服务商判断 Key 是否已配置（`hasTtsKey` / `hasDoubaoKey`）
+  - [x] SubTask 6.2: 分类内增加「服务商」Select；选中 `qwen` 显示现有 DashScope Key / TTS 模型 / 默认音色，选中 `doubao` 显示豆包 API Key / 模型（可选，占位为默认值）/ 默认音色（datalist 用 `DOUBAO_VOICES`）
+  - [x] SubTask 6.3: `validateTts` 覆盖豆包 Key 长度 ≤200 且不含换行；保存时把新字段合并进 `StudioConfig`，切换服务商不丢失另一组配置
+- [x] Task 7: 语音合成页面（`components/audio/audio-studio.tsx`）
+  - [x] SubTask 7.1: 新增 `provider` 状态（初值 `studioConfig.ttsProvider` / `DEFAULT_TTS_PROVIDER`），「合成参数」卡片顶部增加服务商 Select；切换时调用 `loadAudioConfig(next)`、把音色重置为该服务商默认音色、并通过 `saveConfig` 持久化 `ttsProvider`
+  - [x] SubTask 7.2: 音色下拉与 `voiceLabel` 改用 `config.voices`（回退到 `AUDIO_VOICES` / `DOUBAO_VOICES`），自定义音色 placeholder 按服务商区分
+  - [x] SubTask 7.3: Badge、右上角说明、未配置密钥 Alert 与 toast 文案按服务商展示（`Qwen TTS` / `豆包语音合成 2.0`，`DASHSCOPE_API_KEY` / `DOUBAO_TTS_API_KEY`）
+  - [x] SubTask 7.4: `hasTtsKey` 与 `synthesizeSpeech` 调用按服务商取 Key（`ttsKey` / `doubaoKey`）并传入 `provider` 与对应 `model`
+- [x] Task 8: 首页展示名称（`app/page.tsx`）
+  - [x] SubTask 8.1: 副标题「Seedance 2.5 · Seedream 5.5 · Qwen TTS」改为包含豆包（如 `Qwen / 豆包 TTS`），第三张卡片标题与描述改为体现可切换服务商
+- [x] Task 9: 文档
+  - [x] SubTask 9.1: 更新 `README.md` 语音合成章节：标题、`wen_tts_tool/` 路径、Qwen 与豆包环境变量表、`TTS_PROVIDER` 说明、`/api/audio/config?provider=` 与 `/api/audio/speech` 的 `provider` 字段、豆包 2.0 音色与参数映射、错误码语义
+- [x] Task 10: 验证
+  - [x] SubTask 10.1: 后端单测：`cd create-platform-backend && ../.venv/bin/python -m unittest wen_tts_tool.tests.test_client doubao_tts_tool.tests.test_client -v`
+  - [x] SubTask 10.2: 导入与路由冒烟：`../.venv/bin/python -c "import server"`，确认无 `tts_tool` 残留引用（`grep -r "tts_tool" --exclude-dir=.venv` 仅剩 `wen_tts_tool` / `doubao_tts_tool`）
+  - [x] SubTask 10.3: 前端 `cd create-platform-frontend && npm run lint` 与 `npx tsc --noEmit` 通过
+
+# Task Dependencies
+
+- Task 2 依赖 Task 1（统一接口命名后便于对照）
+- Task 4 依赖 Task 1、Task 2、Task 3
+- Task 5 依赖 Task 1（无强耦合，可与 Task 2 并行）
+- Task 6、Task 7 依赖 Task 5
+- Task 8 依赖 Task 5（常量命名）
+- Task 9 依赖 Task 2、Task 4
+- Task 10 依赖 Task 1–9

@@ -1,0 +1,22 @@
+- [x] `server.py` 使用 FastAPI 实现，仍可通过 `python server.py` 启动且默认监听 `127.0.0.1:8875`
+- [x] `GET /api/config` 返回 `hasKey`、`baseUrl`、`videoModel`、`imageModel`，且 `Cache-Control: no-store`
+- [x] `GET /api/health` 无需 Key/令牌即可返回 `{"ok": true}`
+- [x] `POST /api/tasks` 与 `GET /api/tasks/{id}` 校验、转发与返回结构与旧版一致；未带 Key 返回 401
+- [x] `GET /api/connection` 成功返回 `{"ok": true}`
+- [x] `POST /api/images/generations` 保留字段白名单、尺寸/格式/背景/图层拆分校验与 300 秒超时
+- [x] `POST /api/uploads/video` 流式落盘、校验 200 MB 与 MIME、成功后返回 `{"url", "expiresAt"}`，临时文件被清理
+- [x] 所有错误响应均为 `{"error": {"message": "..."}}`，404/422 也已转换，且不含 API Key 明文
+- [x] 上游调用使用应用级 `httpx.AsyncClient`，不跟随重定向，视频 80s / 图片 300s 超时
+- [x] 已移除 `Host` 白名单与 `Origin` / `X-Seedance-Client` 校验
+- [x] 设置 `STUDIO_ACCESS_TOKEN` 后，`/api/*`（除 `/api/health`）缺少或错误的 `X-Studio-Token` 返回 401；未设置时不校验
+- [x] 设置 `STUDIO_CORS_ORIGINS` 后仅对白名单来源返回 CORS 头，未设置时无 CORS 头
+- [x] `STUDIO_ALLOW_SERVER_KEY=0` 时 `X-Seedance-Server-Key: 1` 失效，且 `/api/config` 的 `hasKey` 为 `false`
+- [x] `--host 0.0.0.0` 与 `STUDIO_HOST` / `STUDIO_PORT` 可覆盖默认监听地址
+- [x] Next.js 代理不再发送 `X-Seedance-Client`，并在存在 `STUDIO_ACCESS_TOKEN` 时注入 `X-Studio-Token`
+- [x] 代理仍以流式方式转发 `/api/uploads/video`，并透传 `authorization`、`x-seedance-server-key`、`x-ark-base`、`x-tos-config`
+- [x] 前端错误文案不再提示"运行 python3 server.py"，改为说明后端服务与 `SEEDANCE_BACKEND_URL`
+- [x] `requirements.txt` 包含 fastapi、uvicorn、httpx，原有 tos/urllib3 约束保留
+- [x] `test_api.py` 覆盖 config/health、401、任务校验与转发、图片白名单、访问令牌、上传拒绝，执行全部通过
+- [x] `npm run lint` 与 `npm run build` 通过
+- [x] 根 `README.md` 与 `create-platform-frontend/README.md` 更新启动命令、环境变量与服务器部署说明（反代超时、上传大小）
+- [x] 视频/图片/图层/作品页在联调后仍能正常提交与展示结果（接口契约未变）
